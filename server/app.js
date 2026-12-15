@@ -4,7 +4,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { bukaDatabase, peta } = require('./lib/db');
+const { bukaDatabase, tutupDatabase, peta } = require('./lib/db');
 const auth = require('./lib/auth');
 const L = require('./lib/layanan');
 
@@ -245,7 +245,7 @@ function buatAplikasi({ dbPath, log = false } = {}) {
   return {
     server,
     db,
-    tutup() { server.close(); db.close(); }
+    tutup() { server.close(); tutupDatabase(db); }
   };
 }
 

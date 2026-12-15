@@ -24,18 +24,60 @@ tampilan baku dan tombol untuk beralih ke mode terang.
 
 ### Dengan backend dan basis data (disarankan)
 
-Prasyarat: **Node.js 22.13 atau lebih baru** (memakai modul bawaan `node:sqlite`). Tidak ada paket npm yang perlu dipasang.
+Prasyarat: **Node.js 22.13 atau lebih baru** (memakai modul bawaan `node:sqlite`, unduh di
+<https://nodejs.org>). Tidak ada paket npm yang perlu dipasang, dan basis data sudah ikut di
+repositori, jadi tidak perlu memasang MySQL atau server basis data lain.
+
+**1. Unduh proyek** — pilih salah satu:
 
 ```powershell
-cd server
-npm start
+git clone https://github.com/omangs007/Project_Pemrograman_web_2-E-Library-.git
+cd Project_Pemrograman_web_2-E-Library-
 ```
 
-Lalu buka `http://127.0.0.1:8123/`. Server menyajikan halaman frontend sekaligus API, dan
-membuat berkas basis data `server/data/elibrary.db` berisi data awal pada saat pertama kali
-dijalankan. Port dan lokasi basis data dapat diubah lewat variabel lingkungan `PORT`, `HOST`,
-dan `DB_PATH`. Untuk mengembalikan basis data ke data awal, matikan server lalu jalankan
-`npm run db:reset`.
+atau di halaman GitHub klik **Code → Download ZIP**, lalu ekstrak.
+
+**2. Jalankan server** — pilih salah satu:
+
+- Windows: klik dua kali `jalankan-server.bat` di akar proyek. Peramban terbuka otomatis.
+- Terminal (Windows, macOS, Linux):
+
+  ```powershell
+  cd server
+  npm start
+  ```
+
+**3. Buka** `http://127.0.0.1:8123/` dan masuk dengan akun demo di bawah. Hentikan server dengan
+`Ctrl+C`.
+
+Server menyajikan halaman frontend sekaligus API. Port dan lokasi basis data dapat diubah lewat
+variabel lingkungan `PORT`, `HOST`, dan `DB_PATH`.
+
+#### Berkas basis data
+
+| Berkas | Isi |
+|---|---|
+| `server/data/elibrary.db` | Basis data SQLite siap pakai berisi data awal; inilah yang dibaca dan ditulis server |
+| `server/db/schema.sql` | Skema tabel (DDL) |
+| `server/db/elibrary.sql` | Dump lengkap (skema + seluruh data) untuk diimpor ke alat lain |
+
+`elibrary.db` dapat dibuka dengan [DB Browser for SQLite](https://sqlitebrowser.org) untuk melihat
+isi tabel. Dump `elibrary.sql` dapat diimpor dengan `sqlite3 elibrary.db < elibrary.sql` atau
+menu *File → Import → Database from SQL file* di DB Browser.
+
+Perintah pemeliharaan (jalankan di folder `server` saat server mati):
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run db:reset` | Membuat ulang `elibrary.db` dari data awal, dengan tanggal transaksi dihitung ulang dari hari ini |
+| `npm run db:export` | Menulis ulang dump `server/db/elibrary.sql` dari isi `elibrary.db` saat ini |
+| `npm test` | Menjalankan tes integrasi API |
+
+Tanggal transaksi pada data awal dihitung relatif terhadap hari basis data dibuat. Bila proyek
+diunduh jauh hari kemudian, status "terlambat" dan denda akan tampak lebih besar; jalankan
+`npm run db:reset` agar data demo kembali relevan dengan tanggal hari ini. Setiap perubahan
+dari aplikasi tersimpan langsung ke `elibrary.db`, sehingga Git akan menandai berkas itu berubah;
+kembalikan dengan `git checkout server/data/elibrary.db` bila tidak ingin menyimpannya.
 
 ### Tanpa backend (mode lokal)
 
@@ -93,6 +135,7 @@ Pengaturan berupa modal profil, tema, dan reset data demo yang dibuka melalui ev
 
 ```
 ├── index.html              Halaman login admin
+├── jalankan-server.bat     Peluncur backend sekali klik untuk Windows
 ├── docs/
 │   ├── perancangan.md      Dokumentasi Milestone 1
 │   ├── wireframe.html      Wireframe Low-to-Mid Fidelity dan user flow
@@ -105,12 +148,15 @@ Pengaturan berupa modal profil, tema, dan reset data demo yang dibuka melalui ev
 ├── server/                 Backend REST API dan basis data SQLite
 │   ├── index.js            Titik masuk server (npm start)
 │   ├── app.js              Router API, autentikasi, dan penyaji berkas statis
+│   ├── data/elibrary.db    Basis data SQLite siap pakai
 │   ├── db/schema.sql       Skema basis data (DDL)
+│   ├── db/elibrary.sql     Dump SQL lengkap (skema + data)
 │   ├── lib/db.js           Koneksi, seed, transaksi, dan pemetaan kolom
 │   ├── lib/layanan.js      Validasi dan aturan bisnis sirkulasi
 │   ├── lib/auth.js         Hash kata sandi dan token sesi
 │   ├── lib/frontend.js     Memuat seed dan rumus dari assets/js agar tidak ganda
 │   ├── reset-db.js         Membuat ulang basis data dari seed
+│   ├── export-db.js        Mengekspor basis data ke dump SQL
 │   └── test/api.test.js    Tes integrasi API (node:test)
 └── tests/runner.html       Pengujian logika, buka di peramban
 ```

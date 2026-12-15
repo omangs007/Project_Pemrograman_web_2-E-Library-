@@ -32,6 +32,13 @@ function bukaDatabase(lokasi) {
   return db;
 }
 
+/* Menutup koneksi setelah memindahkan isi WAL ke berkas utama, sehingga
+   elibrary.db selalu utuh sebagai satu berkas (aman di-commit dan disalin). */
+function tutupDatabase(db) {
+  try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) { /* abaikan */ }
+  db.close();
+}
+
 /* Menjalankan fn dalam satu transaksi: semua perubahan tersimpan, atau tidak sama sekali. */
 function transaksi(db, fn) {
   db.exec('BEGIN IMMEDIATE');
@@ -137,4 +144,4 @@ const peta = {
   tren: (r) => r && { bulan: r.bulan, peminjaman: r.peminjaman, pengembalian: r.pengembalian }
 };
 
-module.exports = { bukaDatabase, transaksi, kosongkan, isiSeed, idBerikutnya, peta, PREFIKS, SANDI_AWAL };
+module.exports = { bukaDatabase, tutupDatabase, transaksi, kosongkan, isiSeed, idBerikutnya, peta, PREFIKS, SANDI_AWAL };

@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning index.js",
     "db:reset": "node --disable-warning=ExperimentalWarning reset-db.js",
-    "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\""
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\"",
+    "db:export": "node --disable-warning=ExperimentalWarning export-db.js"
   },
   "license": "UNLICENSED"
 }

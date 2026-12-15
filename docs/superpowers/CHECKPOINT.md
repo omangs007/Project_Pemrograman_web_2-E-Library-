@@ -1,4 +1,39 @@
-# Checkpoint — 21 September 2026
+# Checkpoint — 15 Desember 2026
+
+## Ringkas: backend dan basis data
+
+Admin Panel kini punya backend sungguhan di folder `server/`, dan basis datanya ikut di
+repositori sehingga proyek bisa diunduh dari GitHub lalu langsung dijalankan.
+
+| Hal | Status |
+|---|---|
+| Backend REST API | Selesai, Node.js tanpa dependensi npm (`node:http`, `node:sqlite`, `node:crypto`) |
+| Basis data | SQLite `server/data/elibrary.db` ikut di-commit; dump `server/db/elibrary.sql` |
+| Login | Kata sandi ter-hash scrypt, token sesi 8 jam, logout mencabut token |
+| Frontend | Otomatis memakai API bila backend berjalan, `localStorage` bila tidak (Vercel) |
+| Tes | API 52/52, runner 60/60, harness 6/6, 5/5, 12/12 |
+| Demo Vercel | Tetap mode lokal; folder `server/` dikecualikan lewat `.vercelignore` |
+
+Cara menjalankan: klik dua kali `jalankan-server.bat`, atau `cd server` lalu `npm start`,
+kemudian buka `http://127.0.0.1:8123/`. Rincian endpoint dan skema ada di README.
+
+### Hal yang perlu diingat
+
+- **Node.js minimal 22.13**, karena `node:sqlite` baru tersedia tanpa flag sejak versi itu.
+- **`elibrary.db` berubah setiap aplikasi dipakai.** Sebelum commit, putuskan apakah perubahan
+  itu memang ingin disimpan; `npm run db:reset` mengembalikan data awal dan `npm run db:export`
+  menyegarkan dump SQL. Commit hanya saat server mati agar tidak ada sisa berkas `-wal`.
+- **Seed dan rumus sirkulasi tidak boleh digandakan.** Server memuat `assets/js/data.js` dan
+  `assets/js/store.js` lewat `node:vm` (`server/lib/frontend.js`). Ubah aturan di sana saja.
+- **Operasi tulis halaman melalui `Api`, bukan `Store` langsung.** `Api` mengembalikan
+  Promise di kedua mode; `UI.modal` menunggu Promise dari `onKonfirmasi` sebelum menutup.
+- **Uji klik di Playwright MCP:** klik mouse pada tautan sidebar (Pengaturan, Keluar) tidak
+  sampai ke halaman di sesi uji, termasuk pada commit sebelum backend. Pakai `element.click()`
+  lewat evaluate. Klik manual di peramban biasa belum diverifikasi.
+
+---
+
+# Checkpoint — 21 September 2026 (arsip)
 
 Titik henti Admin Panel E-Library Universitas Pamulang. Ditulis agar pekerjaan dapat
 dilanjutkan besok tanpa membaca ulang riwayat percakapan.

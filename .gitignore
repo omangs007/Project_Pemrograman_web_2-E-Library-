@@ -22,8 +22,8 @@ node_modules/
 .playwright-mcp/
 ds-*.png
 
-# Basis data SQLite lokal (dibuat otomatis oleh server)
-server/data/
-*.db
+# Basis data SQLite: berkas utama server/data/elibrary.db ikut di-commit
+# agar repositori langsung bisa dijalankan; berkas sementaranya tidak.
 *.db-wal
 *.db-shm
+*.db-journal

@@ -1,0 +1,5 @@
+# Berkas basis data bersifat biner: jangan ubah akhir baris maupun tampilkan diff teks.
+*.db     binary
+*.sqlite binary
+# Skrip Windows wajib CRLF.
+*.bat    text eol=crlf
