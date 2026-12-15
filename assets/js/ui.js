@@ -161,6 +161,7 @@ var UI = (function () {
     var fokusSebelumnya = document.activeElement;
     var dikonfirmasi = false;
     var sudahTutup = false;
+    var sedangProses = false;
 
     function tutup() {
       if (sudahTutup) return;
@@ -178,7 +179,7 @@ var UI = (function () {
     }
 
     function onKey(e) {
-      if (e.key === 'Escape') return tutup();
+      if (e.key === 'Escape') return sedangProses ? undefined : tutup();
       if (e.key !== 'Tab') return;
       var fokusable = fokusableDalamModal();
       if (!fokusable.length) { e.preventDefault(); return; }
@@ -190,12 +191,26 @@ var UI = (function () {
     }
 
     overlay.addEventListener('click', function (e) {
+      if (sedangProses) return;   // tunggu jawaban server sebelum dialog boleh ditutup
       if (e.target === overlay) return tutup();
       var aksi = e.target.getAttribute && e.target.getAttribute('data-aksi');
       if (aksi === 'batal') tutup();
       if (aksi === 'konfirmasi') {
-        // onKonfirmasi boleh mengembalikan false untuk menahan modal tetap terbuka
+        // onKonfirmasi boleh mengembalikan false untuk menahan modal tetap terbuka,
+        // atau Promise (mis. menunggu server) yang diselesaikan dengan nilai serupa.
         var hasil = opsi.onKonfirmasi ? opsi.onKonfirmasi(overlay) : true;
+        if (hasil && typeof hasil.then === 'function') {
+          sedangProses = true;
+          e.target.disabled = true;
+          e.target.setAttribute('aria-busy', 'true');
+          hasil.then(function (nilai) { return nilai; }, function () { return false; }).then(function (nilai) {
+            sedangProses = false;
+            e.target.disabled = false;
+            e.target.removeAttribute('aria-busy');
+            if (nilai !== false) { dikonfirmasi = true; tutup(); }
+          });
+          return;
+        }
         if (hasil !== false) { dikonfirmasi = true; tutup(); }
       }
     });

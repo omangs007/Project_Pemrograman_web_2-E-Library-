@@ -1,6 +1,5 @@
 /* Laporan sirkulasi dengan penyaring periode dan keluaran cetak. */
-(function () {
-  if (!Layout.init({ halaman: 'laporan', judul: 'Laporan Sirkulasi', subjudul: 'Rekap peminjaman, pengembalian, dan denda' })) return;
+Layout.jalankan({ halaman: 'laporan', judul: 'Laporan Sirkulasi', subjudul: 'Rekap peminjaman, pengembalian, dan denda' }, function () {
 
   var R = Store.rules;
   var grafik = null;
@@ -179,4 +178,4 @@
   document.addEventListener('temaberubah', renderGrafik);
 
   perbarui();
-})();
+});

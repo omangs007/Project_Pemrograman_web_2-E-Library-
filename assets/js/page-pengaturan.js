@@ -39,13 +39,18 @@
         konfirmasi: 'Ya, Setel Ulang',
         nada: 'bad',
         onKonfirmasi: function () {
-          if (!Store.reset()) {
-            UI.toast('Data demo gagal dipulihkan. Penyimpanan peramban tidak dapat ditulis. Silakan coba lagi.', 'bad');
+          return Api.reset().then(function (berhasil) {
+            if (!berhasil) {
+              UI.toast('Data demo gagal dipulihkan. Penyimpanan peramban tidak dapat ditulis. Silakan coba lagi.', 'bad');
+              return false;
+            }
+            UI.toast('Data demo telah dipulihkan.', 'ok');
+            setTimeout(function () { location.reload(); }, 800);
+            return true;
+          }, function (err) {
+            UI.toast(err.message, 'bad');
             return false;
-          }
-          UI.toast('Data demo telah dipulihkan.', 'ok');
-          setTimeout(function () { location.reload(); }, 800);
-          return true;
+          });
         }
       });
     });

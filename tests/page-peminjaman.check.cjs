@@ -41,11 +41,11 @@ function boot(hash = '') {
     console, window, location: { hash },
     document: { getElementById: id => ids[id], createElement: () => new Element() },
     localStorage: { getItem: k => memory[k] || null, setItem: (k, v) => memory[k] = String(v), removeItem: k => delete memory[k] },
-    Layout: { init: () => true, setAktif: () => {}, sesi: () => ({ id: 'PT002' }) },
+    Layout: { init: () => true, jalankan: (o, main) => { main({ id: 'PT002' }); return Promise.resolve(); }, setAktif: () => {}, sesi: () => ({ id: 'PT002' }) },
     setTimeout: fn => { timers.set(++nextTimer, fn); return nextTimer; },
     clearTimeout: id => timers.delete(id)
   });
-  ['data', 'store', 'ui', 'table'].forEach(name => vm.runInContext(fs.readFileSync('assets/js/' + name + '.js', 'utf8'), ctx));
+  ['data', 'store', 'api', 'ui', 'table'].forEach(name => vm.runInContext(fs.readFileSync('assets/js/' + name + '.js', 'utf8'), ctx));
   ctx.Store.init();
   const modals = [], toasts = [];
   ctx.UI.toast = (message, tone) => toasts.push({ message, tone });
@@ -77,9 +77,10 @@ function returnClick(app, id) {
 }
 
 let passed = 0;
-function check(name, fn) { fn(); passed++; console.log('PASS: ' + name); }
+const antrean = [];
+function check(name, fn) { antrean.push([name, fn]); }
 
-check('seed: 11 active loans, 9 history loans; all three time conditions', () => {
+check('seed: 11 active loans, 9 history loans; all three time conditions', async () => {
   const app = boot(), S = app.ctx.Store;
   const active = S.peminjaman.all().filter(p => !p.tglKembali);
   assert.equal(active.length, 11);
@@ -89,7 +90,7 @@ check('seed: 11 active loans, 9 history loans; all three time conditions', () =>
   assert.match(app.ids.panelTransaksi.innerHTML, /dari 11 data/);
 });
 
-check('history hash, tab filters and cancelled pending search stay consistent', () => {
+check('history hash, tab filters and cancelled pending search stay consistent', async () => {
   const app = boot('#riwayat'), { ids } = app;
   assert.equal(ids.tabRiwayat.getAttribute('aria-selected'), 'true');
   assert.match(ids.panelTransaksi.innerHTML, /Tgl Kembali/);
@@ -106,7 +107,7 @@ check('history hash, tab filters and cancelled pending search stay consistent', 
   assert.equal(ids.tabRiwayat.getAttribute('aria-selected'), 'true');
 });
 
-check('repeated tab switches: one return preview; fine shown before mutation; idempotent confirmation', () => {
+check('repeated tab switches: one return preview; fine shown before mutation; idempotent confirmation', async () => {
   const app = boot(), S = app.ctx.Store, { ids } = app;
   for (let i = 0; i < 8; i++) { ids.tabRiwayat.dispatch('click'); ids.tabAktif.dispatch('click'); }
   const loan = S.peminjaman.all().find(p => !p.tglKembali);
@@ -119,12 +120,12 @@ check('repeated tab switches: one return preview; fine shown before mutation; id
   assert.match(modal.isiHtml, /3 hari/); assert.match(modal.isiHtml, /Rp3\.000/);
   assert.equal(S.peminjaman.find(loan.id).tglKembali, null);
   assert.equal(S.buku.find(book.id).jumlahTersedia, book.jumlahTersedia);
-  modal.onKonfirmasi();
+  await modal.onKonfirmasi();
   assert.equal(S.buku.find(book.id).jumlahTersedia, book.jumlahTersedia + 1);
   assert.equal(S.denda.all().length, oldFines + 1);
   assert.equal(S.denda.all().find(d => d.idPinjam === loan.id).nominal, 3000);
   assert.doesNotMatch(ids.panelTransaksi.innerHTML, new RegExp('data-kembali="' + loan.id + '"'));
-  modal.onKonfirmasi();
+  await modal.onKonfirmasi();
   assert.equal(app.toasts.at(-1).tone, 'info');
   assert.match(app.toasts.at(-1).message, /sudah dikembalikan/i);
   assert.equal(S.buku.find(book.id).jumlahTersedia, book.jumlahTersedia + 1);
@@ -133,7 +134,7 @@ check('repeated tab switches: one return preview; fine shown before mutation; id
   assert.match(ids.panelTransaksi.innerHTML, new RegExp(loan.id));
 });
 
-check('sort and pagination remain attached to the current table after tab switches', () => {
+check('sort and pagination remain attached to the current table after tab switches', async () => {
   const app = boot(), { ids } = app;
   for (let i = 0; i < 5; i++) { ids.tabRiwayat.click(); ids.tabAktif.click(); }
   function tableClick(selector, attribute, value) {
@@ -153,7 +154,7 @@ check('sort and pagination remain attached to the current table after tab switch
   assert.equal(ids.tabAktif.getAttribute('aria-selected'), 'true');
 });
 
-check('new loan: live seven-day due date, required fields, blocked/limit/stock rejection, session staff', () => {
+check('new loan: live seven-day due date, required fields, blocked/limit/stock rejection, session staff', async () => {
   const app = boot(), S = app.ctx.Store, { ids } = app;
   ids.tombolPinjamBaru.dispatch('click');
   const modal = app.modals.at(-1), form = ids.formPinjam;
@@ -162,29 +163,29 @@ check('new loan: live seven-day due date, required fields, blocked/limit/stock r
   ids.pTanggal.value = '2026-12-28'; ids.pTanggal.dispatch('input');
   assert.equal(ids.pTempo.value, '2027-01-04');
   ids.pTanggal.value = ''; ids.pTanggal.dispatch('input'); assert.equal(ids.pTempo.value, '');
-  assert.equal(modal.onKonfirmasi(), false);
+  assert.equal(await modal.onKonfirmasi(), false);
   form.tglPinjam.value = '2026-12-28';
   form.idAnggota.value = 'AG008'; form.idBuku.value = 'BK003';
   const count = S.peminjaman.all().length;
-  assert.equal(modal.onKonfirmasi(), false); assert.equal(S.peminjaman.all().length, count);
+  assert.equal(await modal.onKonfirmasi(), false); assert.equal(S.peminjaman.all().length, count);
   assert.match(form.idAnggota.parentElement.querySelector('.field-error').textContent, /Diblokir/);
   while (S.rules.jumlahPinjamanAktif('AG002') < 3) S.rules.catatPeminjaman({ idAnggota: 'AG002', idBuku: 'BK003' });
   form.idAnggota.value = 'AG002';
-  assert.equal(modal.onKonfirmasi(), false);
+  assert.equal(await modal.onKonfirmasi(), false);
   assert.match(form.idAnggota.parentElement.querySelector('.field-error').textContent, /batas maksimal/);
   form.idAnggota.value = 'AG014';
   S.buku.update('BK003', { jumlahTersedia: 0 });
-  assert.equal(modal.onKonfirmasi(), false);
+  assert.equal(await modal.onKonfirmasi(), false);
   assert.match(form.idBuku.parentElement.querySelector('.field-error').textContent, /habis/);
   assert.equal(form.idAnggota.parentElement.querySelector('.field-error'), null);
   S.buku.update('BK003', { jumlahTersedia: 2 });
-  assert.equal(modal.onKonfirmasi(), true);
+  assert.equal(await modal.onKonfirmasi(), true);
   const loan = S.peminjaman.all().at(-1);
   assert.equal(loan.idPetugas, 'PT002'); assert.equal(loan.tglJatuhTempo, '2027-01-04');
   assert.equal(S.buku.find('BK003').jumlahTersedia, 1);
 });
 
-check('table and modal escape stored member/book HTML', () => {
+check('table and modal escape stored member/book HTML', async () => {
   const app = boot(), S = app.ctx.Store;
   const loan = S.peminjaman.all().find(p => !p.tglKembali), book = S.rules.bukuDariPinjam(loan.id);
   S.anggota.update(loan.idAnggota, { nama: '<img src=x onerror=alert(1)>', nim: '<b>nim</b>' });
@@ -200,4 +201,7 @@ check('table and modal escape stored member/book HTML', () => {
   S.reset();
 });
 
-console.log('CIRCULATION: ' + passed + '/' + passed + ' checks passed (simulated DOM; in-memory storage).');
+(async () => {
+  for (const [name, fn] of antrean) { await fn(); passed++; console.log('PASS: ' + name); }
+  console.log('CIRCULATION: ' + passed + '/' + passed + ' checks passed (simulated DOM; in-memory storage).');
+})().catch(e => { console.error(e); process.exitCode = 1; });

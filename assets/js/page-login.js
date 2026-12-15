@@ -1,16 +1,19 @@
-/* Halaman masuk. Autentikasi disimulasikan sepenuhnya di sisi klien —
-   kata sandi tidak disimpan di data, cukup dicocokkan dengan konstanta demo. */
+/* Halaman masuk. Bila backend berjalan, kredensial diperiksa server
+   (kata sandi ter-hash di basis data) dan sesi memakai token. Tanpa backend,
+   autentikasi disimulasikan di sisi klien dengan kata sandi demo. */
 (function () {
-  var SANDI_DEMO = 'admin123';
-
   Layout.initTheme();
-  Store.init();
 
   // Sudah punya sesi aktif? Langsung ke dashboard.
   if (Layout.sesi()) { window.location.href = 'pages/dashboard.html'; return; }
 
   var form = document.getElementById('formMasuk');
   var inputSandi = document.getElementById('sandi');
+  var tombolMasuk = form.querySelector('button[type="submit"]');
+  var memproses = false;
+
+  // Deteksi backend sejak awal agar klik pertama tidak menunggu.
+  Api.deteksiMode();
 
   var SKEMA = {
     email: [UI.rules.wajib('Alamat surel wajib diisi'), UI.rules.email('Format surel tidak valid')],
@@ -25,21 +28,31 @@
     this.setAttribute('aria-label', tampil ? 'Sembunyikan kata sandi' : 'Perlihatkan kata sandi');
   });
 
+  function selesai() {
+    memproses = false;
+    if (tombolMasuk) tombolMasuk.disabled = false;
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (!UI.validateForm(form, SKEMA).valid) return;
+    if (memproses || !UI.validateForm(form, SKEMA).valid) return;
+    memproses = true;
+    if (tombolMasuk) tombolMasuk.disabled = true;
 
     var email = form.email.value.trim().toLowerCase();
-    var petugas = Store.petugas.all().find(function (p) { return p.email.toLowerCase() === email; });
-
-    if (!petugas || form.sandi.value !== SANDI_DEMO) {
-      UI.tandaiGalat(inputSandi, 'Surel atau kata sandi tidak cocok.');
-      UI.toast('Gagal masuk. Periksa kembali kredensial Anda.', 'bad');
-      return;
-    }
-
-    Layout.masuk(petugas);
-    UI.toast('Selamat datang, ' + petugas.nama.split(' ')[0] + '!', 'ok');
-    setTimeout(function () { window.location.href = 'pages/dashboard.html'; }, 500);
+    Api.masuk(email, form.sandi.value).then(function (petugas) {
+      if (!petugas) {
+        selesai();
+        UI.tandaiGalat(inputSandi, 'Surel atau kata sandi tidak cocok.');
+        UI.toast('Gagal masuk. Periksa kembali kredensial Anda.', 'bad');
+        return;
+      }
+      Layout.masuk(petugas);
+      UI.toast('Selamat datang, ' + petugas.nama.split(' ')[0] + '!', 'ok');
+      setTimeout(function () { window.location.href = 'pages/dashboard.html'; }, 500);
+    }, function (err) {
+      selesai();
+      UI.toast(err.message || 'Gagal masuk. Silakan coba lagi.', 'bad');
+    });
   });
 })();

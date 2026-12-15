@@ -1,6 +1,5 @@
 /* Dashboard: ringkasan angka, dua grafik, dan tiga panel daftar. */
-(function () {
-  if (!Layout.init({ halaman: 'dashboard', judul: 'Dashboard', subjudul: 'Ringkasan aktivitas perpustakaan' })) return;
+Layout.jalankan({ halaman: 'dashboard', judul: 'Dashboard', subjudul: 'Ringkasan aktivitas perpustakaan' }, function () {
 
   var R = Store.rules;
   var grafikTren = null, grafikKategori = null;
@@ -183,4 +182,4 @@
 
   // Warna grafik tidak ikut berubah sendiri saat tema diganti — render ulang.
   document.addEventListener('temaberubah', function () { renderGrafikTren(); renderGrafikKategori(); });
-})();
+});

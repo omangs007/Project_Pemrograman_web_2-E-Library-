@@ -66,9 +66,16 @@ var Layout = (function () {
     try { localStorage.setItem(KEY_SESI, JSON.stringify(petugas)); } catch (e) { /* abaikan */ }
   }
 
-  function keluar() {
+  function hapusSesi() {
     try { localStorage.removeItem(KEY_SESI); } catch (e) { /* abaikan */ }
-    window.location.href = '../index.html';
+  }
+
+  function keluar() {
+    var cabut = typeof Api !== 'undefined' ? Api.keluar() : Promise.resolve();
+    cabut.then(function () {
+      hapusSesi();
+      window.location.href = '../index.html';
+    });
   }
 
   function jagaSesi() {
@@ -176,6 +183,32 @@ var Layout = (function () {
     return petugas;
   }
 
+  /* Titik masuk halaman aplikasi: jaga sesi, muat data (dari server bila
+     backend berjalan, atau dari localStorage), lalu render kerangka dan
+     jalankan main(petugas). opsi boleh berupa fungsi bila judul halaman
+     bergantung pada data yang baru tersedia setelah dimuat. */
+  function jalankan(opsi, main) {
+    initTheme();
+    if (!jagaSesi()) return Promise.resolve(null);
+    return Api.muat().then(function () {
+      var petugas = init(typeof opsi === 'function' ? opsi() : opsi);
+      if (petugas && main) main(petugas);
+      return petugas;
+    }, function (e) {
+      if (e.status === 401) {
+        // Token kedaluwarsa, dicabut, atau sesi berasal dari mode lokal.
+        hapusSesi();
+        window.location.href = '../index.html';
+        return null;
+      }
+      document.body.insertAdjacentHTML('afterbegin',
+        '<div class="glass-card" role="alert" style="margin:24px;padding:20px">' +
+          '<strong>Data gagal dimuat.</strong> ' + UI.escapeHtml(e.message) +
+          ' <a href="" style="text-decoration:underline">Muat ulang</a></div>');
+      return null;
+    });
+  }
+
   return {
     MENU: MENU,
     IKON: IKON,
@@ -185,6 +218,7 @@ var Layout = (function () {
     masuk: masuk,
     keluar: keluar,
     init: init,
+    jalankan: jalankan,
     setAktif: setAktif
   };
 })();
