@@ -21,3 +21,9 @@ node_modules/
 # Artefak alat bantu (bukan bagian proyek)
 .playwright-mcp/
 ds-*.png
+
+# Basis data SQLite lokal (dibuat otomatis oleh server)
+server/data/
+*.db
+*.db-wal
+*.db-shm

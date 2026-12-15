@@ -1,6 +1,5 @@
 /* Halaman Data Buku: pencarian, dua saringan, tabel, dan hapus dengan konfirmasi. */
-(function () {
-  if (!Layout.init({ halaman: 'buku', judul: 'Data Buku', subjudul: 'Kelola koleksi perpustakaan' })) return;
+Layout.jalankan({ halaman: 'buku', judul: 'Data Buku', subjudul: 'Kelola koleksi perpustakaan' }, function () {
 
   var IKON_UBAH  = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
   var IKON_HAPUS = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
@@ -117,14 +116,19 @@
       konfirmasi: 'Ya, Hapus',
       nada: 'bad',
       onKonfirmasi: function () {
-        if (!Store.buku.remove(id)) {
-          UI.toast('Buku gagal dihapus. Data mungkin sudah tidak tersedia atau penyimpanan peramban tidak dapat ditulis. Silakan coba lagi.', 'bad');
+        return Api.buku.remove(id).then(function (berhasil) {
+          if (!berhasil) {
+            UI.toast('Buku gagal dihapus. Data mungkin sudah tidak tersedia atau penyimpanan peramban tidak dapat ditulis. Silakan coba lagi.', 'bad');
+            return false;
+          }
+          tabel.setBaris(siapkanBaris());
+          UI.toast('Buku "' + buku.judul + '" telah dihapus.', 'ok');
+          return true;
+        }, function (err) {
+          UI.toast(err.message, 'bad');
           return false;
-        }
-        tabel.setBaris(siapkanBaris());
-        UI.toast('Buku "' + buku.judul + '" telah dihapus.', 'ok');
-        return true;
+        });
       }
     });
   });
-})();
+});

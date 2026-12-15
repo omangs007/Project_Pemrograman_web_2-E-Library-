@@ -1,9 +1,12 @@
 /* Lapisan data. Tidak menyentuh DOM sama sekali.
-   Seluruh isi database disimpan sebagai satu objek JSON di localStorage
-   dengan kunci elibrary.db.v1, lalu di-cache di memori. */
+   Mode lokal: seluruh isi database disimpan sebagai satu objek JSON di
+   localStorage dengan kunci elibrary.db.v1, lalu di-cache di memori.
+   Mode server: cache diisi snapshot dari backend (lihat api.js) dan tidak
+   ditulis ke localStorage; perubahan dikirim lewat API, bukan lewat Store. */
 var Store = (function () {
   var KUNCI = 'elibrary.db.v1';
   var db = null;
+  var dariServer = false;
 
   var PREFIKS = {
     buku: 'BK', anggota: 'AG', kategori: 'KT',
@@ -20,11 +23,13 @@ var Store = (function () {
   }
 
   function tulis() {
+    if (dariServer) return true;   // basis data server adalah sumber kebenaran
     try { localStorage.setItem(KUNCI, JSON.stringify(db)); return true; }
     catch (e) { console.warn('Gagal menyimpan ke localStorage:', e.message); return false; }
   }
 
   function init() {
+    if (dariServer) return db;
     db = baca();
     if (!db) db = Data.buatSeed();
     catatUrutan();
@@ -33,6 +38,14 @@ var Store = (function () {
   }
 
   function pastikan() { if (!db) init(); return db; }
+
+  /* Mengganti cache dengan snapshot dari backend. */
+  function pakaiSnapshot(snap) {
+    dariServer = true;
+    db = snap;
+    catatUrutan();
+    return db;
+  }
 
   /* Satu tindakan = satu penulisan. Gagal simpan mengembalikan seluruh
      state, termasuk penghitung ID, sehingga percobaan ulang tetap aman.
@@ -286,6 +299,8 @@ var Store = (function () {
       bukuDariPinjam: bukuDariPinjam
     },
     init: init,
+    pakaiSnapshot: pakaiSnapshot,
+    modeServer: function () { return dariServer; },
     reset: reset,
     raw: function () { return pastikan(); },
     simpan: tulis,
